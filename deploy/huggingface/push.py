@@ -25,6 +25,8 @@ with tempfile.TemporaryDirectory() as folder:
     for name in ("app.py", "README.md", "requirements.txt"):
         shutil.copy(HERE / name, out)
     api = HfApi()
-    api.create_repo(repo, repo_type="space", space_sdk="gradio", space_hardware="zero-a10g", exist_ok=True)
-    api.upload_folder(repo_id=repo, repo_type="space", folder_path=folder, commit_message="Deploy memory glasses")
+    if not api.repo_exists(repo, repo_type="space"):
+        api.create_repo(repo, repo_type="space", space_sdk="gradio", space_hardware="zero-a10g")
+    api.upload_folder(repo_id=repo, repo_type="space", folder_path=folder, commit_message="Deploy memory glasses",
+                      delete_patterns="*")
 print(f"Pushed to https://huggingface.co/spaces/{repo}")

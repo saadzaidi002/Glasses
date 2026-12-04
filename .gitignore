@@ -8,3 +8,4 @@ app/static/
 firmware/
 models/
 .claude/
+backups/
