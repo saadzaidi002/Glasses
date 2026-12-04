@@ -20,7 +20,7 @@ footer { margin-top: 64px; padding-top: 18px; padding-bottom: 32px; border-top: 
 
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 16px; padding-bottom: 16px; }
 /* top navigation on the public page */
-.nav { position: sticky; top: 0; z-index: 20; background: rgb(246 244 238 / .7); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); transition: box-shadow .2s; }
+.nav { position: sticky; top: 0; z-index: 20; background: #f7f5ef; border-bottom: 1px solid var(--line); transition: box-shadow .2s; }
 .nav.scrolled { box-shadow: 0 6px 20px rgb(23 33 30 / .06); }
 .nav-inner { max-width: 1040px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 24px; }
 .nav nav { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
