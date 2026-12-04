@@ -101,7 +101,7 @@ export default function DashboardDemo() {
         <div className="demo-window" aria-hidden="true">
           <div className="demo-chrome">
             <span /><span /><span />
-            <div className="demo-url">glasses-kohl.vercel.app/app</div>
+            <div className="demo-url">memo-lens.vercel.app/app</div>
           </div>
           <div className="demo-body">
             <div className="demo-status">
