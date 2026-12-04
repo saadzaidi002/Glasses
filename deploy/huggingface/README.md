@@ -1,5 +1,5 @@
 ---
-title: Memory Glasses
+title: Memo Lens
 emoji: 👓
 colorFrom: blue
 colorTo: gray

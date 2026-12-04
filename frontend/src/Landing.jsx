@@ -1,93 +1,105 @@
+import {
+  BookOpen, Clock, Coffee, FileText, GlassWater, Glasses, Headphones, ImageOff, KeyRound, Keyboard,
+  Laptop, Lock, Mouse, PenLine, Pill, PlugZap, ShoppingBag, Smartphone, Sun, Tv, Umbrella, Users, Wallet, Watch,
+  Footprints,
+} from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { isLoggedIn } from './api.js'
 import Brand from './Brand.jsx'
+import DashboardDemo from './DashboardDemo.jsx'
+import Glasses3D from './Glasses3D.jsx'
+import Nav from './Nav.jsx'
+import Story from './Story.jsx'
 
-const STEPS = [
-  ['The glasses look', 'A small camera on the glasses takes a photo from time to time while you go about your day.'],
-  ['The computer notes', 'It looks for everyday things such as a phone, keys or medicine, and notes where each one was.'],
-  ['You ask', 'Type what you are looking for. You get the last place it was seen, and when.'],
+
+const FINDS = [
+  ['phone', Smartphone], ['keys', KeyRound], ['wallet', Wallet], ['glasses', Glasses], ['medicine', Pill],
+  ['remote control', Tv], ['bag', ShoppingBag], ['water bottle', GlassWater], ['cup', Coffee], ['book', BookOpen],
+  ['laptop', Laptop], ['charger', PlugZap], ['watch', Watch], ['documents', FileText], ['headphones', Headphones],
+  ['pen', PenLine], ['shoes', Footprints], ['umbrella', Umbrella], ['keyboard', Keyboard], ['mouse', Mouse],
 ]
 
-/** An illustration of one answer. Clearly an example, not live data. */
-function Example() {
-  return (
-    <figure className="example">
-      <svg viewBox="0 0 360 230" role="img" aria-label="Drawing of a table with a phone on it, marked by a box">
-        <rect width="360" height="230" rx="14" fill="#e6ece7" />
-        <rect x="30" y="140" width="300" height="16" rx="5" fill="#9a7552" />
-        <rect x="55" y="156" width="14" height="60" fill="#7d5d40" />
-        <rect x="291" y="156" width="14" height="60" fill="#7d5d40" />
-        <path d="M70 140v-34h34v34z M104 112q20 2 2 20" fill="#fff" stroke="#5b6b66" strokeWidth="3" />
-        <rect x="180" y="124" width="62" height="16" rx="4" fill="#17211e" />
-        <rect className="finder" x="170" y="110" width="82" height="38" rx="6" fill="none" stroke="#e09b12" strokeWidth="5" />
-        <rect x="170" y="80" width="82" height="26" rx="5" fill="#e09b12" />
-        <text x="211" y="98" textAnchor="middle" fontSize="17" fontWeight="700" fill="#17211e">phone</text>
-      </svg>
-      <figcaption>
-        <span className="example-tag">Example</span>
-        <strong>Phone on table at 1:00 PM</strong>
-        <span>5 minutes ago</span>
-      </figcaption>
-    </figure>
-  )
-}
+const PRIVACY = [
+  ['Gone after 48 hours', 'Notes of where things were are deleted automatically after two days.', Clock],
+  ['Photos stay in memory', 'Only the last few are held so you can check the camera. Never saved to disk; a restart erases them.', ImageOff],
+  ['Behind a password', 'Photos and notes are shown only after logging in.', Lock],
+  ['Ask before wearing', 'The camera also sees other people. Use it only with the patient’s and caregiver’s consent.', Users],
+]
 
 export default function Landing() {
+  const [loggedIn, setLoggedIn] = useState(false)
+  useEffect(() => { isLoggedIn().then(setLoggedIn) }, [])
+
   return (
     <>
       <a className="skip" href="#content">Skip to content</a>
-      <header className="topbar">
-        <Brand />
-        <a className="button small" href="/app">Open dashboard</a>
-      </header>
+      <Nav loggedIn={loggedIn} />
       <main id="content">
         <section className="hero">
           <div>
-            <h1>“Where did I leave my keys?”</h1>
+            <p className="eyebrow">Smart glasses for memory care</p>
+            <h1>Never lose track of everyday things.</h1>
             <p className="lead">
-              Memory Glasses help people with Alzheimer’s or dementia, and the people who care for them,
-              find everyday things again.
+              Memo Lens quietly notes where everyday items were last seen, so people living with memory loss,
+              and those who care for them, spend less time searching and more time together.
             </p>
             <div className="actions">
-              <a className="button" href="/app">Open dashboard</a>
-              <a className="button secondary" href="#how">How it works</a>
+              <a className="button" href="#how">See how it works</a>
             </div>
+            <ul className="hero-points">
+              <li>20 everyday items</li>
+              <li>Answers in seconds</li>
+              <li>Private by design</li>
+            </ul>
           </div>
-          <Example />
+          <Glasses3D />
         </section>
 
-        <section id="how">
-          <h2>How it works</h2>
-          <ol className="steps">
-            {STEPS.map(([title, text]) => (
+        <Story />
+
+        <DashboardDemo />
+
+        <section id="finds" className="finds" aria-labelledby="finds-title">
+          <div className="section-intro">
+            <p className="eyebrow">What it recognises</p>
+            <h2 id="finds-title">Twenty everyday things</h2>
+            <p>The things people lose most often around the house. Tap any of them on the dashboard to see where it was last seen.</p>
+          </div>
+          <ul className="find-grid">
+            {FINDS.map(([name, Icon]) => (
+              <li key={name}>
+                <span className="find-icon"><Icon size={26} strokeWidth={1.8} aria-hidden="true" /></span>
+                {name}
+              </li>
+            ))}
+          </ul>
+          <p className="note">
+            <Sun size={22} aria-hidden="true" />
+            <span><strong>Works best with large things in good light.</strong> Small things such as keys are often missed.</span>
+          </p>
+        </section>
+      </main>
+
+      <section id="privacy" className="privacy" aria-labelledby="privacy-title">
+        <div className="privacy-inner">
+          <p className="eyebrow">Your privacy</p>
+          <h2 id="privacy-title">Built to remember things, not people</h2>
+          <ul className="privacy-grid">
+            {PRIVACY.map(([title, text, Icon]) => (
               <li key={title}>
+                <Icon size={30} strokeWidth={1.8} aria-hidden="true" />
                 <h3>{title}</h3>
                 <p>{text}</p>
               </li>
             ))}
-          </ol>
-        </section>
+          </ul>
+        </div>
+      </section>
 
-        <section className="two">
-          <div>
-            <h2>What it can find</h2>
-            <ul className="chips">
-              {['phone', 'keys', 'wallet', 'glasses', 'medicine', 'remote control', 'bag', 'water bottle', 'cup',
-                'book', 'laptop', 'charger', 'watch', 'documents', 'headphones', 'pen', 'shoes', 'umbrella',
-                'keyboard', 'mouse'].map((name) => <li key={name}>{name}</li>)}
-            </ul>
-            <p>Large, clear things in good light are found most often. Small ones like keys are often missed.</p>
-          </div>
-          <div>
-            <h2>Your privacy</h2>
-            <ul className="plain">
-              <li>Records of where things were are deleted after 48 hours.</li>
-              <li>Only the last few photos are held, in memory, so you can check the camera. A restart erases them.</li>
-              <li>The photos and records are behind a password.</li>
-              <li>The camera also sees other people. Use it only with the patient’s and caregiver’s consent.</li>
-            </ul>
-          </div>
-        </section>
-      </main>
-      <footer>A university project. A memory aid for caregivers, not a medical device.</footer>
+      <footer className="site-footer">
+        <Brand />
+        <p>© {new Date().getFullYear()} Memo Lens. All rights reserved.</p>
+      </footer>
     </>
   )
 }

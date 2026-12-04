@@ -63,8 +63,8 @@ except Exception as error:
     print("SELFTEST sample skipped:", type(error).__name__, flush=True)
 
 missing = [name for name in REQUIRED if not os.environ.get(name)]
-with gr.Blocks(title="Memory Glasses") as demo:
-    gr.Markdown("# Memory Glasses\n" + (
+with gr.Blocks(title="Memo Lens") as demo:
+    gr.Markdown("# Memo Lens\n" + (
         f"Setup needed: add these **secrets** in the Space settings: `{'`, `'.join(missing)}`"
         if missing else "The dashboard is at the main address of this Space."))
 

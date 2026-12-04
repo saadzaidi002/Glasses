@@ -7,3 +7,13 @@ export async function getJson(url, signal) {
   if (!response.ok) throw new Error(`request failed: ${response.status}`)
   return response.json()
 }
+
+// True when the browser holds a valid login cookie. Never redirects.
+export async function isLoggedIn() {
+  try {
+    const response = await fetch('/api/status')
+    return response.ok
+  } catch {
+    return false
+  }
+}

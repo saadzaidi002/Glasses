@@ -136,8 +136,13 @@ export default function Dashboard() {
   const [photos, setPhotos] = useState({ limit: 0, photos: [] })
   const [offline, setOffline] = useState(false)
   const [tick, setTick] = useState(0) // bumps to refresh data
+  const [ready, setReady] = useState(false) // false until we know the user is logged in
 
-  const failed = (error) => error.name !== 'AbortError' && setOffline(true)
+  const failed = (error) => {
+    if (error.name === 'AbortError' || error.message === 'login required') return
+    setOffline(true)
+    setReady(true)
+  }
 
   useEffect(() => {
     const timer = setInterval(() => !document.hidden && setTick((t) => t + 1), REFRESH_MS)
@@ -153,6 +158,7 @@ export default function Dashboard() {
         setStatus(statusData)
         setPhotos(photoData)
         setOffline(false)
+        setReady(true)
       })
       .catch(failed)
     return () => controller.abort()
@@ -196,6 +202,8 @@ export default function Dashboard() {
 
   // Never show an answer that belongs to different search text.
   const current = query.trim() && result?.query === query.trim() ? result : null
+
+  if (!ready) return <p className="opening" role="status">Opening the dashboard…</p>
 
   return (
     <>

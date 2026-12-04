@@ -7,7 +7,7 @@ export default function Brand() {
         <path d="M21 11q3-4 6 0" fill="none" stroke="currentColor" strokeWidth="3.5" />
         <circle cx="39" cy="7" r="3.5" fill="#e09b12" />
       </svg>
-      Memory Glasses
+      Memo Lens
     </a>
   )
 }
