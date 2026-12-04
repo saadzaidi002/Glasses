@@ -85,3 +85,32 @@ def test_image_is_never_written_to_disk(upload, settings, tmp_path, monkeypatch)
     data = Path(settings.db_path).parent
     assert [p.name for p in data.iterdir()] == ["memory.db"]
     assert b"SECRET-IMAGE-BYTES" not in Path(settings.db_path).read_bytes()
+
+
+def test_photos_are_off_by_default(logged_in, upload):
+    upload()
+    assert logged_in.get("/api/photos").json() == {"limit": 0, "photos": []}
+
+
+def test_photos_kept_in_memory_behind_login(settings, vision):
+    from dataclasses import replace
+
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    app = create_app(replace(settings, keep_photos=2, image_rotate_degrees=0), vision)
+    with TestClient(app, base_url="https://testserver") as client:
+        headers = {"X-Device-Key": "test-device-key"}
+        for _ in range(3):
+            assert client.post("/upload", content=JPEG, headers=headers).status_code == 200
+        assert client.get("/api/photos").status_code == 401
+        assert client.post("/api/login", data={"password": "test-password"}).status_code == 200
+        photos = client.get("/api/photos").json()["photos"]
+        assert len(photos) == 2 and photos[0]["objects"][0]["item"] == "keys"
+        image = client.get(f"/api/photos/{photos[0]['id']}.jpg")
+        assert image.content == JPEG and image.headers["cache-control"] == "no-store"
+        assert b"SECRET-IMAGE-BYTES" not in Path(settings.db_path).read_bytes()
+        client.delete("/api/photos")
+        assert client.get("/api/photos").json()["photos"] == []
+        assert client.get(f"/api/photos/{photos[0]['id']}.jpg").status_code == 404

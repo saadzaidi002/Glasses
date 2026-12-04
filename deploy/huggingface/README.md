@@ -11,8 +11,8 @@ app_file: app.py
 
 # AI Memory Glasses
 
-Glasses upload one photo a minute. An OWL-ViT model in this Space finds everyday objects, the app
-stores **text only**, drops the image, and deletes records after 48 hours.
+Glasses upload photos. An OWLv2 model in this Space finds everyday objects and the database stores
+**text only** for 48 hours. The last 20 photos are held in memory (never on disk) and shown after login.
 
 Set these under **Settings > Variables and secrets** as **secrets**: `DEVICE_KEY`, `APP_PASSWORD`,
 `SESSION_SECRET`. Open the app on its direct `https://<owner>-<space>.hf.space` address to log in.

@@ -13,7 +13,7 @@ def seed(app, minutes_ago, item, location):
 def test_api_requires_login(client):
     for url in ("/api/search?q=keys", "/api/items", "/api/status"):
         assert client.get(url).status_code == 401
-    assert client.get("/", follow_redirects=False).headers["location"] == "/login"
+    assert client.get("/app", follow_redirects=False).headers["location"] == "/login"
 
 
 def test_forged_cookie_rejected(client):

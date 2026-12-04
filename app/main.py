@@ -7,7 +7,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, Form, Request
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from . import auth, views
@@ -15,7 +15,8 @@ from .battery import NO_BATTERY_BELOW_MV, mv_to_percent
 from .config import Settings, load_settings
 from .db import Database, from_iso, utcnow
 from .normalize import matches
-from .vision import VisionClient, VisionError
+from .photos import PhotoMemory
+from .vision import VisionClient, VisionError, rotate_jpeg
 
 STATIC_DIR = Path(__file__).parent / "static"
 CLEANUP_EVERY_SECONDS = 15 * 60
@@ -72,6 +73,7 @@ def create_app(settings: Settings | None = None, vision: VisionClient | None = N
     vision = vision or build_vision(settings)
     db = Database(settings.db_path)
     tz = ZoneInfo(settings.tz_display)
+    photos = PhotoMemory(settings.keep_photos, settings.retention_hours)
     upload_limit = auth.RateLimiter(10)
     login_limit = auth.RateLimiter(5)
 
@@ -87,6 +89,15 @@ def create_app(settings: Settings | None = None, vision: VisionClient | None = N
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
     app.state.db = db
+    app.state.photos = photos
+
+    def remember(jpeg, objects, possible, failed=False):
+        if not photos.limit:
+            return
+        try:
+            photos.add(rotate_jpeg(jpeg, settings.image_rotate_degrees), objects, possible, failed)
+        except VisionError:
+            pass  # unreadable picture: nothing to show
 
     @app.get("/healthz")
     def healthz():
@@ -110,18 +121,26 @@ def create_app(settings: Settings | None = None, vision: VisionClient | None = N
         device_id = request.headers.get("x-device-id", "").strip()[:64] or "glasses-1"
         db.heartbeat(device_id, _battery_header(request.headers.get("x-battery-mv")))
         try:
-            objects = await vision.describe(jpeg)
+            if hasattr(vision, "analyze"):
+                objects, possible = await vision.analyze(jpeg)
+            else:
+                objects, possible = await vision.describe(jpeg), []
+            remember(jpeg, objects, possible)
         except VisionError as error:
             log.warning("vision step failed: %s", error)
+            remember(jpeg, [], [], failed=True)
             return fail(502, "AI step failed")
         except Exception as error:  # never let a traceback carry request data
             log.error("vision step crashed: %s", type(error).__name__)
             return fail(502, "AI step failed")
         finally:
             del jpeg  # the image is dropped as soon as the AI call returns
-        return {"ok": True, "items": db.save_sightings(device_id, objects)}
+        count = db.save_sightings(device_id, objects)
+        log.info("upload ok: %d item(s)", count)
+        return {"ok": True, "items": count}
 
     @app.post("/login")
+    @app.post("/api/login")  # same thing; the Vercel front end forwards /api only
     def login(request: Request, password: str = Form("")):
         if not login_limit.allow(auth.client_ip(request)):
             return JSONResponse({"ok": False, "error": "Too many tries. Wait a minute."}, status_code=429)
@@ -135,6 +154,7 @@ def create_app(settings: Settings | None = None, vision: VisionClient | None = N
         return response
 
     @app.post("/logout")
+    @app.post("/api/logout")
     def logout():
         response = JSONResponse({"ok": True})
         response.delete_cookie(auth.COOKIE_NAME, secure=True, httponly=True, samesite="lax")
@@ -180,6 +200,29 @@ def create_app(settings: Settings | None = None, vision: VisionClient | None = N
             "online": now - from_iso(row["last_upload_at"]) < ONLINE_WITHIN,
         }
 
+    @app.get("/api/photos", dependencies=api_auth)
+    def photo_list():
+        now = utcnow()
+        return {"limit": photos.limit, "photos": [{
+            "id": p["id"],
+            "seen_at_local": views.local_time(p["taken_at"], tz),
+            "day": views.local_day(p["taken_at"], tz, now),
+            "ago": views.ago(p["taken_at"], now),
+            "objects": p["objects"], "possible": p["possible"], "failed": p["failed"],
+        } for p in photos.all(now)]}
+
+    @app.get("/api/photos/{photo_id}.jpg", dependencies=api_auth)
+    def photo(photo_id: str):
+        found = photos.get(photo_id)
+        if not found:
+            return Response(status_code=404)
+        return Response(found["jpeg"], media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+    @app.delete("/api/photos", dependencies=api_auth)
+    def photo_clear():
+        photos.clear()
+        return {"ok": True}
+
     # The React app, built from frontend/ into app/static.
     def page():
         index = STATIC_DIR / "index.html"
@@ -188,12 +231,16 @@ def create_app(settings: Settings | None = None, vision: VisionClient | None = N
         return FileResponse(index, headers={"Cache-Control": "no-cache"})
 
     @app.get("/")
-    def home(request: Request):
+    def home():
+        return page()  # public introduction page; it contains no data
+
+    @app.get("/app")
+    def dashboard_page(request: Request):
         return page() if auth.is_logged_in(request) else RedirectResponse("/login", 303)
 
     @app.get("/login")
     def login_page(request: Request):
-        return RedirectResponse("/", 303) if auth.is_logged_in(request) else page()
+        return RedirectResponse("/app", 303) if auth.is_logged_in(request) else page()
 
     app.mount("/assets", StaticFiles(directory=STATIC_DIR / "assets", check_dir=False), name="assets")
     return app

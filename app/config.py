@@ -16,8 +16,9 @@ class Settings:
     tz_display: str = "Asia/Karachi"
     image_rotate_degrees: int = 90
     vision_provider: str = "claude"        # "claude" or "local"
-    local_model_dir: str = "models/owlvit"
-    local_min_confidence: float = 0.1
+    local_model_dir: str = "models/detector"
+    local_min_confidence: float = 0.18
+    keep_photos: int = 0                  # last N photos held in memory; 0 = none
 
 
 def load_settings(env=None) -> Settings:
@@ -34,8 +35,9 @@ def load_settings(env=None) -> Settings:
         raise RuntimeError("VISION_PROVIDER must be claude or local")
     return Settings(
         vision_provider=provider,
-        local_model_dir=env.get("LOCAL_MODEL_DIR") or "models/owlvit",
-        local_min_confidence=float(env.get("LOCAL_MIN_CONFIDENCE") or 0.1),
+        local_model_dir=env.get("LOCAL_MODEL_DIR") or "models/detector",
+        local_min_confidence=float(env.get("LOCAL_MIN_CONFIDENCE") or 0.18),
+        keep_photos=max(0, min(100, int(env.get("KEEP_PHOTOS") or 0))),
         image_rotate_degrees=rotate,
         # The AI settings may be empty: the dashboard still runs, uploads return 502.
         anthropic_api_key=env.get("ANTHROPIC_API_KEY", ""),

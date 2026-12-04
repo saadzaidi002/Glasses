@@ -88,8 +88,9 @@ server certificate; certificate pinning can be added later.
 ## Privacy
 
 - The glasses camera also records bystanders. Use it only with the patient's and caregiver's consent.
-- The system stores text only and drops each image as soon as the AI has answered. Images are never
-  written to disk or logged.
+- The database stores text only. Images are never written to disk or logged.
+- If `KEEP_PHOTOS` is above 0 (the Hugging Face Space uses 20), the last photos are held **in memory**
+  and shown after login, until a restart or 48 hours. This differs from `PROJECT_SPEC.md`; set 0 to turn it off.
 - The AI provider receives each image for analysis, under its own data handling terms.
 - The prompt tells the model not to identify people. This is an instruction to the model, not a guarantee.
 
@@ -120,7 +121,7 @@ angle: `90` (default), `270`, `180` or `0`.
 
 ## Without an API key: local Hugging Face model
 
-Uses [OWL-ViT](https://huggingface.co/google/owlvit-base-patch32) on this computer. The photo never leaves it.
+Uses [OWLv2](https://huggingface.co/google/owlv2-base-patch16-ensemble) on this computer. The photo never leaves it.
 This differs from `PROJECT_SPEC.md`, which names the Anthropic API.
 
 ```powershell
@@ -134,5 +135,20 @@ This differs from `PROJECT_SPEC.md`, which names the Anthropic API.
 Add `VISION_PROVIDER=local` to `.env` and restart the server. To go back, set `VISION_PROVIDER=claude`.
 
 Limits: small objects are often missed or mistaken; location phrases are simple ("on the table",
-"near the bed", "somewhere in view"); the confidence cut-off is `LOCAL_MIN_CONFIDENCE` (default 0.1,
+"near the bed", "somewhere in view"); the confidence cut-off is `LOCAL_MIN_CONFIDENCE` (default 0.18,
 not the spec's 0.5, because this model's scores are much lower). The Dockerfile does not include it.
+
+## Pages
+
+`/` introduction (public), `/login`, `/app` dashboard.
+
+## Front end on Vercel
+
+The model and database stay on the Hugging Face Space; Vercel serves only the React pages and
+forwards `/api/*` to the Space (`frontend/vercel.json`). The glasses still upload to the Space.
+
+1. In Vercel choose **Add New > Project** and import this GitHub repository.
+2. Set **Root Directory** to `frontend`. Framework: Vite. No environment variables are needed.
+3. Deploy. Later pushes to GitHub redeploy automatically.
+
+If your Space has another name, change the address in `frontend/vercel.json`.

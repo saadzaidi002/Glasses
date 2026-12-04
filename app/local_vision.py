@@ -1,6 +1,6 @@
-"""Find objects with a Hugging Face model on this computer. No API key; the photo never leaves the PC.
+"""Find objects with a Hugging Face model on the server itself. No API key.
 
-OWL-ViT finds boxes for the names below. The location phrase is worked out from where the box
+OWLv2 finds boxes for the names below. The location phrase is worked out from where the box
 sits relative to furniture boxes, so it is simpler (and less reliable) than a language model's.
 """
 import asyncio
@@ -32,6 +32,12 @@ ITEMS = {
     "charger": "a phone charger",
     "watch": "a wristwatch",
     "documents": "paper documents",
+    "headphones": "headphones",
+    "pen": "a pen",
+    "shoes": "a pair of shoes",
+    "umbrella": "an umbrella",
+    "keyboard": "a computer keyboard",
+    "mouse": "a computer mouse",
 }
 # things used to describe where an item is
 SURFACES = {"table": "a table", "sofa": "a sofa", "bed": "a bed", "chair": "a chair",
@@ -71,11 +77,18 @@ def describe_location(box, places, width, height) -> str:
     return "somewhere in view"
 
 
+def _relative(box, width, height):
+    """Box as fractions of the photo, so the dashboard can draw it at any size."""
+    limits = (width, height, width, height)
+    return [round(min(1.0, max(0.0, value / size)), 4) for value, size in zip(box, limits)]
+
+
 def to_objects(detections, width, height, min_confidence) -> list[dict]:
-    """detections is a list of (name, score, box). Returns [{"item", "location"}]."""
+    """detections is a list of (name, score, box). Returns [{"item", "location", "score", "box"}]."""
     places = [(name, box) for name, score, box in detections
               if name not in ITEMS and score >= min_confidence]
     kept: list[tuple] = []
+    results = []
     for name, score, box in sorted(detections, key=lambda d: -d[1]):
         if name not in ITEMS or score < min_confidence:
             continue
@@ -83,11 +96,24 @@ def to_objects(detections, width, height, min_confidence) -> list[dict]:
         if any(name == other or overlap(box, other_box) > 0.7 for other, other_box in kept):
             continue
         kept.append((name, box))
-    return [{"item": name, "location": describe_location(box, places, width, height)} for name, box in kept]
+        results.append({"item": name, "location": describe_location(box, places, width, height),
+                        "score": round(score, 2), "box": _relative(box, width, height)})
+    return results
+
+
+def to_possible(detections, saved, width, height, min_confidence, floor) -> list[dict]:
+    """Weak guesses that were not saved, shown so people can see what the model almost found."""
+    names = {o["item"] for o in saved}
+    guesses = []
+    for name, score, box in sorted(detections, key=lambda d: -d[1]):
+        if name in ITEMS and name not in names and floor <= score < min_confidence:
+            names.add(name)
+            guesses.append({"item": name, "score": round(score, 2), "box": _relative(box, width, height)})
+    return guesses[:5]
 
 
 class LocalVisionClient:
-    def __init__(self, model_dir: str, min_confidence: float = 0.1, rotate_degrees: int = 0):
+    def __init__(self, model_dir: str, min_confidence: float = 0.18, rotate_degrees: int = 0):
         if not (Path(model_dir) / "config.json").is_file():
             raise RuntimeError(f"No model in {model_dir}. Run: python scripts/setup_local_model.py")
         os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
@@ -104,23 +130,32 @@ class LocalVisionClient:
         self.rotate_degrees = rotate_degrees
         self._lock = asyncio.Lock()  # one photo at a time
 
-    def detect(self, jpeg: bytes) -> list[dict]:
+    def detect(self, jpeg: bytes) -> tuple[list[dict], list[dict]]:
+        """Returns (objects to save, weak guesses)."""
         with Image.open(io.BytesIO(rotate_jpeg(jpeg, self.rotate_degrees)), formats=["JPEG"]) as source:
             image = source.convert("RGB")
         inputs = self._processor(text=[self._prompts], images=image, return_tensors="pt")
         with self._torch.inference_mode():
             outputs = self._model(**inputs)
         found = self._processor.post_process_grounded_object_detection(
-            outputs, threshold=self.min_confidence,
+            outputs, threshold=self.floor,
             target_sizes=self._torch.tensor([[image.height, image.width]]),
         )[0]
         detections = [
             (self._names[int(label)], float(score), tuple(float(v) for v in box))
             for label, score, box in zip(found["labels"], found["scores"], found["boxes"])
         ]
-        return to_objects(detections, image.width, image.height, self.min_confidence)
+        saved = to_objects(detections, image.width, image.height, self.min_confidence)
+        return saved, to_possible(detections, saved, image.width, image.height, self.min_confidence, self.floor)
+
+    @property
+    def floor(self) -> float:
+        return self.min_confidence / 2
 
     async def describe(self, jpeg: bytes) -> list[dict]:
+        return (await self.analyze(jpeg))[0]
+
+    async def analyze(self, jpeg: bytes) -> tuple[list[dict], list[dict]]:
         async with self._lock:
             try:
                 return await asyncio.to_thread(self.detect, jpeg)
