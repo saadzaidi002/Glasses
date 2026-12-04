@@ -9,3 +9,6 @@ firmware/
 models/
 .claude/
 backups/
+
+.env.*
+!.env.example
