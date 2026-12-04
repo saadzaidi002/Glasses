@@ -1,0 +1,4 @@
+# Only for VISION_PROVIDER=local (large download)
+-r requirements.txt
+torch>=2.4
+transformers>=4.45

@@ -1,0 +1,37 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #f4f5f7; color: #111; font: 20px/1.45 system-ui, "Segoe UI", sans-serif; }
+main { max-width: 720px; margin: 0 auto; padding: 16px; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+h1 { font-size: 1.7rem; margin: 8px 0; }
+h2 { font-size: 1.3rem; margin: 28px 0 10px; }
+label { display: block; font-weight: 700; font-size: 1.35rem; margin-bottom: 8px; }
+input { width: 100%; min-width: 0; font: inherit; font-size: 1.4rem; padding: 14px; border: 3px solid #222; border-radius: 10px; background: #fff; color: #111; }
+button { font: inherit; font-weight: 700; padding: 14px 22px; border: 3px solid #0b3d91; border-radius: 10px; background: #0b3d91; color: #fff; cursor: pointer; }
+button:disabled { opacity: .6; }
+button.secondary { background: #fff; color: #0b3d91; padding: 8px 14px; font-size: .9rem; }
+input:focus-visible, button:focus-visible { outline: 4px solid #ffb000; outline-offset: 2px; }
+.card { background: #fff; border: 2px solid #222; border-radius: 14px; padding: 20px; }
+.login { max-width: 420px; padding-top: 12vh; }
+.login h1 { text-align: center; }
+.login form { display: flex; flex-direction: column; gap: 14px; }
+.login label { margin: 0; }
+.status { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; background: #fff; border: 1px solid #999; border-radius: 10px; padding: 10px 14px; margin: 8px 0 22px; font-size: .95rem; }
+.badge { font-weight: 700; padding: 2px 12px; border-radius: 99px; color: #fff; }
+.badge.online { background: #11692f; }
+.badge.offline { background: #9b1c1c; }
+.search > div { display: flex; gap: 10px; }
+.result { margin-top: 18px; border-width: 4px; border-color: #0b3d91; }
+.sentence { font-size: 2rem; font-weight: 800; line-height: 1.25; margin: 0; }
+.ago { font-size: 1.4rem; margin: 10px 0 0; color: #333; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; background: #fff; border: 2px solid #777; border-radius: 10px; padding: 14px; color: #111; text-align: left; }
+button.item { font-weight: 400; }
+button.item:hover { border-color: #0b3d91; background: #eef3ff; }
+.when { white-space: nowrap; color: #333; font-size: .95rem; }
+.error { color: #9b1c1c; font-weight: 700; }
+footer { margin-top: 36px; font-size: .85rem; color: #444; }
+@media (max-width: 480px) {
+  body { font-size: 18px; }
+  .search > div { flex-direction: column; }
+  .sentence { font-size: 1.7rem; }
+}

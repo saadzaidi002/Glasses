@@ -1,0 +1,22 @@
+app = "memory-glasses-change-me"
+primary_region = "sin"
+
+[env]
+  DB_PATH = "/data/memory.db"
+
+[mounts]
+  source = "memory_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/healthz"
+    interval = "30s"
+    timeout = "5s"

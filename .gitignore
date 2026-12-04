@@ -1,0 +1,10 @@
+.env
+.venv/
+data/
+__pycache__/
+.pytest_cache/
+node_modules/
+app/static/
+firmware/
+models/
+.claude/
