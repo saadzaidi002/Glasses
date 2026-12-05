@@ -3,7 +3,7 @@ import { getJson } from './api.js'
 import Brand from './Brand.jsx'
 import Photo, { PhotoSummary } from './Photo.jsx'
 
-const REFRESH_MS = 10000
+const REFRESH_MS = 3000 // new photos show up within a few seconds
 
 function StatusStrip({ status }) {
   if (!status) return <div className="status">Checking the glasses…</div>
