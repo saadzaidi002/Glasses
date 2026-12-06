@@ -22,6 +22,12 @@
     X-Device-Key: <DEVICE_KEY> shared secret, must match the server
     X-Battery-mV: <int>        battery voltage in millivolts (0-600 = not connected)
 
+  Wiring for battery level and charging (two 100k resistors each):
+    Battery:   BAT+ pad -> 100k -> A0 (D0) -> 100k -> GND      (reads the battery voltage)
+    Charging:  5V pin   -> 100k -> D1       -> 100k -> GND      (5V is only there while USB is plugged in)
+    Put the on/off switch between the battery's red wire and the BAT+ pad, and connect the battery
+    divider on the BAT+ pad side, so nothing drains the battery while the switch is off.
+
   Arduino IDE settings:
     Board: XIAO_ESP32S3 | PSRAM: OPI PSRAM | USB CDC On Boot: Enabled | Upload speed: 921600
 
@@ -49,6 +55,7 @@ const int   WARMUP_FRAMES = 5;           // frames discarded before the real pho
 const int   JPEG_QUALITY  = 80;          // software JPEG quality (1-100)
 const unsigned long PORTAL_MINUTES = 5;  // setup network stays open this long when a saved Wi-Fi fails
 const int   BOOT_BUTTON = 0;             // BOOT button on the XIAO ESP32-S3 (GPIO0)
+const int   USB_SENSE_PIN = D1;          // 5V pin -> 100k -> D1 -> 100k -> GND; set to -1 if not wired
 
 // ---------- Camera pins (XIAO ESP32-S3 Sense) ----------
 #define PWDN_GPIO_NUM  -1
@@ -368,6 +375,12 @@ void runPortal(unsigned long timeoutMs) {
   ESP.restart();
 }
 
+// 1 while USB power is plugged in (that is when the battery charges), 0 on battery, -1 = not wired.
+int usbPowerHeader() {
+  if (USB_SENSE_PIN < 0) return -1;
+  return analogReadMilliVolts(USB_SENSE_PIN) > 1500 ? 1 : 0;   // about 2500 mV with USB, 0 without
+}
+
 // POST the JPEG; returns the HTTP status code (negative = connection error)
 // The connection to the server stays open between photos (keep-alive), so the slow secure
 // handshake happens once instead of before every photo.
@@ -389,6 +402,8 @@ int uploadPhoto(const uint8_t* jpg, size_t jlen, int batteryMv) {
   http.addHeader("Content-Type", "image/jpeg");
   http.addHeader("X-Device-Key", DEVICE_KEY);
   http.addHeader("X-Battery-mV", String(batteryMv));
+  int usb = usbPowerHeader();
+  if (usb >= 0) http.addHeader("X-USB-Power", String(usb));
   int code = http.POST((uint8_t*)jpg, jlen);
   http.end();
   return code;
@@ -401,6 +416,8 @@ void doCycle() {
   int mv = readBatteryMv();
   if (mv < 600) Serial.println("Battery: not connected (divider missing?)");
   else Serial.printf("Battery: %d mV\n", mv);
+  int usb = usbPowerHeader();
+  if (usb >= 0) Serial.printf("USB power: %s\n", usb ? "plugged in (charging)" : "no");
 
   // 2) Photo: throw away a few frames so auto exposure can settle
   for (int i = 0; i < WARMUP_FRAMES; i++) {

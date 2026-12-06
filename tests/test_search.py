@@ -72,6 +72,22 @@ def test_status(app, logged_in):
     app.state.db.heartbeat("glasses-1", 100, utcnow() - timedelta(minutes=4))
     data = logged_in.get("/api/status").json()
     assert not data["online"] and data["battery_percent"] is None
+    assert data["charging"] is None
+    app.state.db.heartbeat("glasses-1", 4050, utcnow(), usb_power=True)
+    assert logged_in.get("/api/status").json()["charging"] is True
+    app.state.db.heartbeat("glasses-1", 4050, utcnow(), usb_power=False)
+    assert logged_in.get("/api/status").json()["charging"] is False
+
+
+def test_old_database_gets_the_usb_column(tmp_path):
+    import sqlite3
+    from app.db import Database
+    path = tmp_path / "old.sqlite3"
+    with sqlite3.connect(path) as conn:
+        conn.execute("CREATE TABLE device_status (device_id TEXT PRIMARY KEY, last_upload_at TEXT NOT NULL, battery_mv INTEGER)")
+    db = Database(str(path))
+    db.heartbeat("glasses-1", 3900, usb_power=True)
+    assert db.latest_status()["usb_power"] == 1
 
 
 def test_normalize():

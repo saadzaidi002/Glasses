@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { BatteryCharging, BatteryFull, BatteryLow, BatteryMedium } from 'lucide-react'
 import { getJson } from './api.js'
 import Brand from './Brand.jsx'
+import ConnectGuide from './ConnectGuide.jsx'
 import Photo, { PhotoSummary } from './Photo.jsx'
 
 const REFRESH_MS = 3000 // new photos show up within a few seconds
@@ -13,10 +15,29 @@ function StatusStrip({ status }) {
         {status.online ? '● Glasses online' : '○ Glasses offline'}
       </span>
       <span>Last photo received: <strong>{status.last_upload_ago ?? 'never'}</strong></span>
-      <span>
-        Battery: <strong>{status.battery_percent == null ? 'not measured' : `${status.battery_percent}% (approx.)`}</strong>
-      </span>
+      <BatteryInfo status={status} />
     </div>
+  )
+}
+
+// Percentage comes from the battery voltage, so it is approximate; while plugged in it reads high.
+function BatteryInfo({ status }) {
+  const pct = status.battery_percent
+  if (pct == null) return <span>Battery: <strong>not measured</strong></span>
+  const plugged = status.online && status.charging === true
+  const full = plugged && pct >= 98
+  const low = !plugged && pct < 20
+  const Icon = plugged ? (full ? BatteryFull : BatteryCharging) : pct >= 70 ? BatteryFull : pct >= 30 ? BatteryMedium : BatteryLow
+  return (
+    <span className={low ? 'battery low' : plugged ? 'battery charging' : 'battery'}>
+      <Icon size={22} aria-hidden="true" />
+      <span>
+        Battery: <strong>{pct}%</strong>
+        {plugged && <strong className="battery-tag">{full ? ' · Charged' : ' · Charging'}</strong>}
+        {low && <strong className="battery-tag"> · Low, please charge</strong>}
+        {!status.online && <span className="muted"> (last reported)</span>}
+      </span>
+    </span>
   )
 }
 
@@ -213,6 +234,13 @@ export default function Dashboard() {
       </header>
       <main className="dashboard">
         <StatusStrip status={status} />
+        {status && (
+          // Open by itself while the glasses are offline; a click away once they are online.
+          <details className="connect-box" key={status.online ? 'online' : 'offline'} open={!status.online}>
+            <summary>{status.online ? 'How to connect the glasses to Wi-Fi' : 'Glasses offline? Connect them to Wi-Fi'}</summary>
+            <ConnectGuide />
+          </details>
+        )}
         {offline && <p className="error" role="alert">Cannot reach the server. Information may be old.</p>}
 
         <form className="search" onSubmit={submit} role="search">

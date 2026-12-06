@@ -70,6 +70,19 @@ def test_missing_or_bad_battery_header(app, client):
     assert app.state.db.latest_status()["battery_mv"] is None
 
 
+def test_usb_power_header(app, client):
+    def send(value):
+        headers = {"X-Device-Key": "test-device-key", "X-Battery-mV": "4100"}
+        if value is not None:
+            headers["X-USB-Power"] = value
+        assert client.post("/upload", content=JPEG, headers=headers).status_code == 200
+        return app.state.db.latest_status()["usb_power"]
+    assert send("1") == 1
+    assert send("0") == 0
+    assert send(None) is None
+    assert send("yes") is None
+
+
 def test_rate_limit(upload):
     assert [upload().status_code for _ in range(11)] == [200] * 10 + [429]
 

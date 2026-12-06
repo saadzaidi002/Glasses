@@ -9,9 +9,9 @@ const draw = (t) => ({ strokeDasharray: 1, strokeDashoffset: 1 - t })
 
 const STEPS = [
   { at: 0, title: 'It starts as ordinary glasses', text: 'A light frame the person already wears every day.' },
-  { at: 0.17, title: 'A tiny computer', text: 'A thumb-sized XIAO ESP32-S3 board on the arm runs everything and talks over Wi-Fi.' },
+  { at: 0.17, title: 'A tiny microcontroller', text: 'A thumb-sized microcontroller on the arm runs everything and connects over Wi-Fi.' },
   { at: 0.32, title: 'A small camera', text: 'Next to the hinge, looking where the wearer looks. It takes a photo every minute.' },
-  { at: 0.47, title: 'A battery', text: 'A small LiPo cell on the other arm powers it on the go.' },
+  { at: 0.47, title: 'A battery', text: 'A small rechargeable battery on the other arm powers it on the go.' },
   { at: 0.62, title: 'The photo is sent', text: 'Over Wi-Fi to the server. Nothing is stored on the glasses.' },
   { at: 0.77, title: 'The computer finds things', text: 'It draws a box around each everyday object it knows and notes where it was and when.' },
 ]
@@ -85,7 +85,7 @@ function Scene({ p }) {
 
   return (
     <svg viewBox="0 0 800 500" role="img" className="story-svg"
-      aria-label="Drawing: glasses are built from a frame, a small computer board, a camera and a battery. A photo is sent to a server, which draws boxes around a phone, keys and a cup on a table.">
+      aria-label="Drawing: glasses are built from a frame, a small microcontroller, a camera and a battery. A photo is sent to a server, which draws boxes around a phone, keys and a cup on a table.">
       {/* the glasses */}
       <g transform={`translate(${lerp(0, 8, shrink)} 0) scale(${lerp(1, 0.38, shrink)})`}>
         <g opacity={frame}>
@@ -109,7 +109,7 @@ function Scene({ p }) {
           transform={`translate(${lerp(320, 0, board)} ${lerp(-140, 0, board)}) rotate(${lerp(30, 0, board)} 680 185)`}>
           <rect x="632" y="168" width="96" height="36" rx="5" fill="#155e4c" />
           <rect x="642" y="173" width="44" height="26" rx="3" fill="#c9ced3" />
-          <text x="664" y="190" fontSize="9" fontWeight="700" textAnchor="middle" fill="#17211e">ESP32</text>
+          <text x="664" y="190" fontSize="9" fontWeight="700" textAnchor="middle" fill="#17211e">MCU</text>
           <rect x="727" y="179" width="9" height="14" rx="2" fill="#9aa3a8" />
           <circle cx="712" cy="178" r="9" fill="#ffb000" opacity={on ? 0.35 : 0} />
           <circle cx="712" cy="178" r="4" fill={on ? '#ffb000' : '#3a4a45'} />
@@ -125,7 +125,7 @@ function Scene({ p }) {
           <rect x="84" y="172" width="98" height="32" rx="6" fill="#fff" stroke="#17211e" strokeWidth="3" />
           <rect x="182" y="181" width="7" height="14" rx="2" fill="#17211e" />
           <rect x="88" y="176" width={lerp(0, 90, charge)} height="24" rx="3" fill="#2e9e5b" />
-          <text x="133" y="193" fontSize="12" fontWeight="700" textAnchor="middle" fill="#17211e">LiPo</text>
+          <path d="M137 178l-9 12h6l-3 9 10-13h-6l3-8z" fill="#17211e" />
         </g>
 
         <circle cx="596" cy="167" r={lerp(10, 150, flash)} fill="#fff8d8" opacity={flash > 0 && flash < 1 ? 1 - flash : 0} />

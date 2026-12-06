@@ -21,7 +21,8 @@ CREATE INDEX IF NOT EXISTS idx_sightings_last ON sightings(last_seen);
 CREATE TABLE IF NOT EXISTS device_status (
   device_id      TEXT PRIMARY KEY,
   last_upload_at TEXT NOT NULL,
-  battery_mv     INTEGER
+  battery_mv     INTEGER,
+  usb_power      INTEGER
 );
 """
 
@@ -44,6 +45,9 @@ class Database:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as conn:
             conn.executescript(SCHEMA)
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(device_status)")}
+            if "usb_power" not in columns:  # databases made before charging was reported
+                conn.execute("ALTER TABLE device_status ADD COLUMN usb_power INTEGER")
 
     @contextmanager
     def _connect(self):
@@ -55,13 +59,17 @@ class Database:
         finally:
             conn.close()
 
-    def heartbeat(self, device_id: str, battery_mv: int | None, now: datetime | None = None):
+    def heartbeat(self, device_id: str, battery_mv: int | None, now: datetime | None = None,
+                  usb_power: bool | None = None):
+        """usb_power: True while the glasses are plugged in (charging), None if they do not say."""
+        usb = None if usb_power is None else int(usb_power)
         with self._connect() as conn:
             conn.execute(
-                "INSERT INTO device_status (device_id, last_upload_at, battery_mv) VALUES (?, ?, ?) "
+                "INSERT INTO device_status (device_id, last_upload_at, battery_mv, usb_power) VALUES (?, ?, ?, ?) "
                 "ON CONFLICT(device_id) DO UPDATE SET "
-                "last_upload_at = excluded.last_upload_at, battery_mv = excluded.battery_mv",
-                (device_id, to_iso(now or utcnow()), battery_mv),
+                "last_upload_at = excluded.last_upload_at, battery_mv = excluded.battery_mv, "
+                "usb_power = excluded.usb_power",
+                (device_id, to_iso(now or utcnow()), battery_mv, usb),
             )
 
     def save_sightings(self, device_id: str, objects: list[dict], now: datetime | None = None) -> int:

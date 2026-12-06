@@ -56,6 +56,12 @@ def _battery_header(value: str | None) -> int | None:
     return mv if 0 <= mv <= 10_000 else None
 
 
+def _usb_header(value: str | None) -> bool | None:
+    """X-USB-Power: 1 while the glasses are plugged in, 0 on battery; anything else = not reported."""
+    value = (value or "").strip()
+    return {"1": True, "0": False}.get(value)
+
+
 def build_vision(settings: Settings):
     if settings.vision_provider == "local":
         from .local_vision import LocalVisionClient
@@ -119,7 +125,8 @@ def create_app(settings: Settings | None = None, vision: VisionClient | None = N
             return fail(415, "not a JPEG")
 
         device_id = request.headers.get("x-device-id", "").strip()[:64] or "glasses-1"
-        db.heartbeat(device_id, _battery_header(request.headers.get("x-battery-mv")))
+        db.heartbeat(device_id, _battery_header(request.headers.get("x-battery-mv")),
+                     usb_power=_usb_header(request.headers.get("x-usb-power")))
         try:
             if hasattr(vision, "analyze"):
                 objects, possible = await vision.analyze(jpeg)
@@ -187,7 +194,7 @@ def create_app(settings: Settings | None = None, vision: VisionClient | None = N
         row = db.latest_status()
         if row is None:
             return {"device_id": None, "last_upload_at": None, "last_upload_ago": None,
-                    "battery_mv": None, "battery_percent": None, "online": False}
+                    "battery_mv": None, "battery_percent": None, "charging": None, "online": False}
         mv = row["battery_mv"]
         if mv is not None and mv < NO_BATTERY_BELOW_MV:
             mv = None
@@ -197,6 +204,8 @@ def create_app(settings: Settings | None = None, vision: VisionClient | None = N
             "last_upload_ago": views.ago(row["last_upload_at"], now),
             "battery_mv": mv,
             "battery_percent": mv_to_percent(mv),
+            # None = the glasses do not report it (no USB sense wire); otherwise plugged in or not
+            "charging": None if row.get("usb_power") is None else bool(row["usb_power"]),
             "online": now - from_iso(row["last_upload_at"]) < ONLINE_WITHIN,
         }
 

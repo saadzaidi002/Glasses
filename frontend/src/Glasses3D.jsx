@@ -50,7 +50,7 @@ function buildGlasses(THREE) {
   bridge.position.set(0, 0.22, 0)
   group.add(bridge)
 
-  // tiny computer (XIAO ESP32-S3) on the right arm
+  // tiny microcontroller on the right arm
   const board = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.32, 0.8), new THREE.MeshStandardMaterial({ color: '#155e4c', roughness: 0.6 }))
   board.position.set(1.88, 0.3, -1.0)
   group.add(board)
