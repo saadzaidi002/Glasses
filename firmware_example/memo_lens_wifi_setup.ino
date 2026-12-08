@@ -203,7 +203,7 @@ bool connectWifi() {
   WiFi.mode(WIFI_STA);
   WiFi.begin(savedSsid.c_str(), savedPass.c_str());
   unsigned long t0 = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - t0 < 15000) delay(200);
+  while (WiFi.status() != WL_CONNECTED && millis() - t0 < 10000) delay(200);
   if (WiFi.status() == WL_CONNECTED) {
     Serial.printf("WiFi OK  \"%s\"  IP: %s  RSSI: %d dBm\n", savedSsid.c_str(),
                   WiFi.localIP().toString().c_str(), WiFi.RSSI());
@@ -457,7 +457,7 @@ void setup() {
   Serial.begin(115200);
   pinMode(BOOT_BUTTON, INPUT_PULLUP);
   unsigned long t0 = millis();
-  while (!Serial && millis() - t0 < 3000) delay(10);
+  while (!Serial && millis() - t0 < 1000) delay(10);
 
   Serial.println("=== Memo Lens start ===");
   loadWifi();
@@ -476,6 +476,13 @@ void setup() {
   if (savedSsid.length() == 0) {
     Serial.println("No Wi-Fi saved yet");
     runPortal(0);   // waits for a phone to save one, then restarts
+  }
+
+  // Saved Wi-Fi not around (new place, router or hotspot off)? Open the setup network right away
+  // instead of after three failed photo cycles.
+  if (!connectWifi()) {
+    markFailed();
+    runPortal(PORTAL_MINUTES * 60000UL);   // restarts afterwards and tries the saved Wi-Fi again
   }
 
   if (!psramFound()) Serial.println("PSRAM not found: set Tools > PSRAM > OPI PSRAM");
