@@ -37,7 +37,7 @@ export default function Landing() {
       <main id="content">
         <section className="hero">
           <div>
-            <p className="eyebrow">Smart glasses for memory care</p>
+            <p className="eyebrow hero-badge">Smart glasses for memory care</p>
             <h1>Never lose track of everyday things.</h1>
             <p className="lead">
               Memo Lens quietly notes where everyday items were last seen, so people living with memory loss,

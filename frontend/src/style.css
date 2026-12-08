@@ -68,7 +68,7 @@ label { display: block; font-weight: 700; margin-bottom: 6px; }
 .error { color: var(--bad); font-weight: 700; }
 
 /* landing */
-.hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 96px); align-items: center; min-height: calc(100vh - 80px); margin-top: 0; }
+.hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 96px); align-items: center; min-height: calc(100vh - 80px); margin-top: 0; padding-block: clamp(40px, 8vh, 112px); box-sizing: border-box; }
 .lead { font-size: clamp(1.15rem, 1.1vw + .6rem, 1.5rem); max-width: 42ch; color: var(--muted); }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 .example { margin: 0; background: var(--surface); border: 2px solid var(--line); border-radius: 20px; padding: 14px; }
@@ -303,3 +303,8 @@ footer.site-footer { margin-top: 0; padding-top: 24px; display: flex; justify-co
 .battery svg { flex: none; color: var(--primary); }
 .battery.charging svg, .battery.charging .battery-tag { color: #2e8b57; }
 .battery.low svg, .battery.low .battery-tag { color: var(--bad); }
+
+/* Hero badge: the small line above the headline */
+.hero-badge { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 22px; padding: 8px 16px 8px 12px; border: 1px solid rgba(15, 95, 78, .18); border-radius: 999px; background: rgba(255, 255, 255, .7); font-size: .78rem; letter-spacing: .12em; box-shadow: 0 1px 2px rgba(20, 40, 30, .06); }
+.hero-badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #d9962b; box-shadow: 0 0 0 4px rgba(217, 150, 43, .18); }
+@media (max-width: 760px) { .hero-badge { font-size: .7rem; letter-spacing: .08em; margin-bottom: 16px; } }
