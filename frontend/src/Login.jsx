@@ -24,7 +24,7 @@ export default function Login() {
 
   return (
     <main className="login">
-      <Brand />
+      <Brand full />
       <form className="panel" onSubmit={submit}>
         <h1>Log in</h1>
         <label htmlFor="password">Password</label>

@@ -48,7 +48,11 @@ section[id] { scroll-margin-top: 84px; }
 
 .opening { text-align: center; padding-top: 30vh; color: var(--muted); }
 
-.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.2rem; color: var(--primary); text-decoration: none; }
+.brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.3rem; color: var(--primary); text-decoration: none; }
+.brand img { display: block; width: 44px; height: 44px; }
+.wordmark { letter-spacing: -.01em; }
+.wordmark span { color: #d9962b; }
+.brand-full img { width: 190px; height: auto; }
 
 button, .button { display: inline-flex; justify-content: center; align-items: center; min-height: 52px; padding: 10px 24px; border: 3px solid var(--primary); border-radius: var(--radius); background: var(--primary); color: #fff; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
 button:hover, .button:hover { filter: brightness(1.12); }

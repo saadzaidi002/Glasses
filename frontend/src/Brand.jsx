@@ -1,13 +1,20 @@
-export default function Brand() {
+import mark from './assets/logo-mark.png'
+import fullLogo from './assets/logo-full.png'
+
+// The official MemoLens logo. `full` shows the stacked logo with "AI memory glasses" (login page);
+// otherwise the brain-with-glasses mark sits next to the wordmark.
+export default function Brand({ full = false }) {
+  if (full) {
+    return (
+      <a className="brand brand-full" href="/">
+        <img src={fullLogo} alt="MemoLens, AI memory glasses" width="255" height="280" />
+      </a>
+    )
+  }
   return (
-    <a className="brand" href="/">
-      <svg viewBox="0 0 48 24" width="44" height="22" aria-hidden="true">
-        <circle cx="12" cy="13" r="9" fill="none" stroke="currentColor" strokeWidth="3.5" />
-        <circle cx="36" cy="13" r="9" fill="none" stroke="currentColor" strokeWidth="3.5" />
-        <path d="M21 11q3-4 6 0" fill="none" stroke="currentColor" strokeWidth="3.5" />
-        <circle cx="39" cy="7" r="3.5" fill="#e09b12" />
-      </svg>
-      Memo Lens
+    <a className="brand" href="/" aria-label="MemoLens home">
+      <img src={mark} alt="" width="44" height="44" />
+      <span className="wordmark" aria-hidden="true">Memo<span>Lens</span></span>
     </a>
   )
 }
